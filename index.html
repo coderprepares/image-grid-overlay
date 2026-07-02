@@ -251,6 +251,52 @@
       min-height: 40px;
     }
 
+    .settings-panel {
+      grid-column: 1 / -1;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .settings-panel summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      padding: 0 12px;
+      color: #24313a;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .settings-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .settings-panel summary::after {
+      content: "展开";
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .settings-panel[open] summary {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .settings-panel[open] summary::after {
+      content: "收起";
+    }
+
+    .settings-content {
+      display: grid;
+      gap: 14px;
+      padding: 14px;
+    }
+
     .feature-note,
     .manual-status {
       min-height: 34px;
@@ -484,82 +530,87 @@
           <div class="feature-note" id="featureNote">上传图片后会自动识别人脸并添加网格；也可以继续手动拖拽添加多个区域。</div>
         </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="spacing">间距</label>
-            <span class="value" id="spacingValue">44 px</span>
-          </div>
-          <input id="spacing" type="range" min="12" max="180" step="1" value="44">
-        </div>
+        <details class="settings-panel">
+          <summary>网格参数配置</summary>
+          <div class="settings-content">
+            <div class="field">
+              <div class="field-header">
+                <label for="spacing">间距</label>
+                <span class="value" id="spacingValue">44 px</span>
+              </div>
+              <input id="spacing" type="range" min="12" max="180" step="1" value="44">
+            </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="opacity">透明度</label>
-            <span class="value" id="opacityValue">38%</span>
-          </div>
-          <input id="opacity" type="range" min="5" max="85" step="1" value="38">
-        </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="opacity">透明度</label>
+                <span class="value" id="opacityValue">38%</span>
+              </div>
+              <input id="opacity" type="range" min="5" max="85" step="1" value="38">
+            </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="lineWidth">线宽</label>
-            <span class="value" id="lineWidthValue">4 px</span>
-          </div>
-          <input id="lineWidth" type="range" min="1" max="14" step="1" value="4">
-        </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="lineWidth">线宽</label>
+                <span class="value" id="lineWidthValue">4 px</span>
+              </div>
+              <input id="lineWidth" type="range" min="1" max="14" step="1" value="4">
+            </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="majorEvery">主线</label>
-            <span class="value" id="majorEveryValue">每 5 格</span>
-          </div>
-          <input id="majorEvery" type="range" min="0" max="10" step="1" value="5">
-        </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="majorEvery">主线</label>
+                <span class="value" id="majorEveryValue">每 5 格</span>
+              </div>
+              <input id="majorEvery" type="range" min="0" max="10" step="1" value="5">
+            </div>
 
-        <div class="field" id="facePaddingField">
-          <div class="field-header">
-            <label for="facePadding">面部扩展</label>
-            <span class="value" id="facePaddingValue">18%</span>
-          </div>
-          <input id="facePadding" type="range" min="0" max="45" step="1" value="18">
-        </div>
+            <div class="field" id="facePaddingField">
+              <div class="field-header">
+                <label for="facePadding">面部扩展</label>
+                <span class="value" id="facePaddingValue">18%</span>
+              </div>
+              <input id="facePadding" type="range" min="0" max="45" step="1" value="18">
+            </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="offsetX">横向偏移</label>
-            <span class="value" id="offsetXValue">0 px</span>
-          </div>
-          <input id="offsetX" type="range" min="-90" max="90" step="1" value="0">
-        </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="offsetX">横向偏移</label>
+                <span class="value" id="offsetXValue">0 px</span>
+              </div>
+              <input id="offsetX" type="range" min="-90" max="90" step="1" value="0">
+            </div>
 
-        <div class="field">
-          <div class="field-header">
-            <label for="offsetY">纵向偏移</label>
-            <span class="value" id="offsetYValue">0 px</span>
-          </div>
-          <input id="offsetY" type="range" min="-90" max="90" step="1" value="0">
-        </div>
+            <div class="field">
+              <div class="field-header">
+                <label for="offsetY">纵向偏移</label>
+                <span class="value" id="offsetYValue">0 px</span>
+              </div>
+              <input id="offsetY" type="range" min="-90" max="90" step="1" value="0">
+            </div>
 
-        <div class="field full">
-          <label for="gridColor">颜色</label>
-          <div class="inline-grid">
-            <input id="gridColor" type="color" value="#f5f2e7">
-            <select id="preset" aria-label="颜色预设">
-              <option value="#f5f2e7">暖白</option>
-              <option value="#ffffff">纯白</option>
-              <option value="#dfe8ea">冷白</option>
-              <option value="#4f5a60">灰黑</option>
-              <option value="custom">自定义</option>
-            </select>
-          </div>
-        </div>
+            <div class="field full">
+              <label for="gridColor">颜色</label>
+              <div class="inline-grid">
+                <input id="gridColor" type="color" value="#f5f2e7">
+                <select id="preset" aria-label="颜色预设">
+                  <option value="#f5f2e7">暖白</option>
+                  <option value="#ffffff">纯白</option>
+                  <option value="#dfe8ea">冷白</option>
+                  <option value="#4f5a60">灰黑</option>
+                  <option value="custom">自定义</option>
+                </select>
+              </div>
+            </div>
 
-        <div class="field full">
-          <label class="switch" for="showGrid">
-            <span>显示网格</span>
-            <input id="showGrid" type="checkbox" checked>
-          </label>
-        </div>
+            <div class="field full">
+              <label class="switch" for="showGrid">
+                <span>显示网格</span>
+                <input id="showGrid" type="checkbox" checked>
+              </label>
+            </div>
+          </div>
+        </details>
 
         <div class="field full" id="regionStatusField">
           <label>网格区域状态</label>
