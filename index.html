@@ -192,7 +192,7 @@
 
     .actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -221,6 +221,12 @@
       color: var(--ink);
     }
 
+    .button.ghost {
+      border-color: #dce3e7;
+      background: #f7faf9;
+      color: var(--muted);
+    }
+
     .button:hover:not(:disabled) {
       filter: brightness(0.97);
     }
@@ -229,6 +235,49 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .segmented label {
+      display: grid;
+      min-height: 38px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented label:has(input:checked) {
+      border-color: var(--accent);
+      background: rgba(15, 118, 110, 0.12);
+      color: var(--accent);
+    }
+
+    .mode-note,
+    .manual-status {
+      min-height: 34px;
+      padding: 9px 10px;
+      border-radius: 7px;
+      background: #f7faf9;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
     }
 
     .switch {
@@ -288,6 +337,29 @@
       font-size: 12px;
     }
 
+    .stage-side {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .status-chip {
+      max-width: 260px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .preview-wrap {
       display: grid;
       place-items: center;
@@ -337,6 +409,14 @@
       display: block;
     }
 
+    body.mode-manual canvas {
+      cursor: crosshair;
+    }
+
+    .hidden {
+      display: none;
+    }
+
     .warn {
       color: var(--warning);
     }
@@ -356,6 +436,7 @@
       }
 
       .field.upload-field,
+      .field.mode-field,
       .actions,
       .field.full {
         grid-column: 1 / -1;
@@ -374,8 +455,14 @@
     @media (max-width: 560px) {
       .controls,
       .actions,
-      .inline-grid {
+      .inline-grid,
+      .segmented {
         grid-template-columns: 1fr;
+      }
+
+      .stage-side {
+        align-items: flex-start;
+        flex-direction: column;
       }
 
       .stage-head {
@@ -405,6 +492,25 @@
             </div>
           </div>
         </div>
+
+        <fieldset class="field mode-field">
+          <legend>网格范围</legend>
+          <div class="segmented" role="radiogroup" aria-label="网格范围">
+            <label>
+              <input type="radio" name="gridMode" value="auto-face" checked>
+              <span>自动面部</span>
+            </label>
+            <label>
+              <input type="radio" name="gridMode" value="full">
+              <span>全部图片</span>
+            </label>
+            <label>
+              <input type="radio" name="gridMode" value="manual">
+              <span>手动区域</span>
+            </label>
+          </div>
+          <div class="mode-note" id="modeNote">自动识别人脸，只在人脸区域叠加网格。</div>
+        </fieldset>
 
         <div class="field">
           <div class="field-header">
@@ -436,6 +542,14 @@
             <span class="value" id="majorEveryValue">每 5 格</span>
           </div>
           <input id="majorEvery" type="range" min="0" max="10" step="1" value="5">
+        </div>
+
+        <div class="field" id="facePaddingField">
+          <div class="field-header">
+            <label for="facePadding">面部扩展</label>
+            <span class="value" id="facePaddingValue">18%</span>
+          </div>
+          <input id="facePadding" type="range" min="0" max="45" step="1" value="18">
         </div>
 
         <div class="field">
@@ -475,8 +589,14 @@
           </label>
         </div>
 
+        <div class="field full" id="manualStatusField">
+          <label>手动区域状态</label>
+          <div class="manual-status" id="manualStatus">切换到手动区域后，在图片上拖拽选择网格范围。</div>
+        </div>
+
         <div class="actions">
           <button class="button secondary" id="resetBtn" type="button">重置</button>
+          <button class="button ghost" id="clearManualBtn" type="button" disabled>清除区域</button>
           <button class="button primary" id="downloadBtn" type="button" disabled>导出 PNG</button>
         </div>
       </div>
@@ -485,7 +605,10 @@
     <section class="stage" aria-label="图片预览">
       <div class="stage-head">
         <div class="meta" id="meta">未选择图片</div>
-        <div class="scale" id="scaleInfo">原尺寸导出</div>
+        <div class="stage-side">
+          <div class="status-chip" id="detectionStatus">自动面部：等待图片</div>
+          <div class="scale" id="scaleInfo">原尺寸导出</div>
+        </div>
       </div>
       <div class="preview-wrap">
         <div class="empty">等待图片</div>
@@ -495,20 +618,33 @@
   </main>
 
   <script>
+    const MEDIAPIPE_VERSION = "0.10.35";
+    const MEDIAPIPE_PACKAGE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
+    const MEDIAPIPE_WASM_ROOT = `${MEDIAPIPE_PACKAGE}/wasm`;
+    const FACE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+
     const imageInput = document.getElementById("imageInput");
     const dropZone = document.getElementById("dropZone");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
     const downloadBtn = document.getElementById("downloadBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const clearManualBtn = document.getElementById("clearManualBtn");
     const meta = document.getElementById("meta");
     const scaleInfo = document.getElementById("scaleInfo");
+    const modeNote = document.getElementById("modeNote");
+    const detectionStatus = document.getElementById("detectionStatus");
+    const manualStatus = document.getElementById("manualStatus");
+    const manualStatusField = document.getElementById("manualStatusField");
+    const facePaddingField = document.getElementById("facePaddingField");
+    const modeInputs = [...document.querySelectorAll('input[name="gridMode"]')];
 
     const controls = {
       spacing: document.getElementById("spacing"),
       opacity: document.getElementById("opacity"),
       lineWidth: document.getElementById("lineWidth"),
       majorEvery: document.getElementById("majorEvery"),
+      facePadding: document.getElementById("facePadding"),
       offsetX: document.getElementById("offsetX"),
       offsetY: document.getElementById("offsetY"),
       gridColor: document.getElementById("gridColor"),
@@ -521,15 +657,18 @@
       opacity: document.getElementById("opacityValue"),
       lineWidth: document.getElementById("lineWidthValue"),
       majorEvery: document.getElementById("majorEveryValue"),
+      facePadding: document.getElementById("facePaddingValue"),
       offsetX: document.getElementById("offsetXValue"),
       offsetY: document.getElementById("offsetYValue")
     };
 
     const defaults = {
+      mode: "auto-face",
       spacing: 44,
       opacity: 38,
       lineWidth: 4,
       majorEvery: 5,
+      facePadding: 18,
       offsetX: 0,
       offsetY: 0,
       gridColor: "#f5f2e7",
@@ -537,15 +676,31 @@
       showGrid: true
     };
 
+    const modeNotes = {
+      "auto-face": "自动识别人脸，只在人脸区域叠加网格。",
+      full: "整张图片都会叠加网格，适合构图参考。",
+      manual: "在图片上拖拽一个区域，只给选中区域叠加网格。"
+    };
+
     let sourceImage = null;
     let sourceName = "image";
+    let faceDetectorPromise = null;
+    let faceRects = [];
+    let faceStatusText = "自动面部：等待图片";
+    let faceStatusWarn = false;
+    let faceDetectionRun = 0;
+    let manualRect = null;
+    let manualDraft = null;
+    let manualStart = null;
 
     function readControlState() {
       return {
+        mode: modeInputs.find((input) => input.checked)?.value || defaults.mode,
         spacing: Number(controls.spacing.value),
         opacity: Number(controls.opacity.value) / 100,
         lineWidth: Number(controls.lineWidth.value),
         majorEvery: Number(controls.majorEvery.value),
+        facePadding: Number(controls.facePadding.value) / 100,
         offsetX: Number(controls.offsetX.value),
         offsetY: Number(controls.offsetY.value),
         color: controls.gridColor.value,
@@ -558,12 +713,50 @@
       valueEls.opacity.textContent = `${controls.opacity.value}%`;
       valueEls.lineWidth.textContent = `${controls.lineWidth.value} px`;
       valueEls.majorEvery.textContent = controls.majorEvery.value === "0" ? "关闭" : `每 ${controls.majorEvery.value} 格`;
+      valueEls.facePadding.textContent = `${controls.facePadding.value}%`;
       valueEls.offsetX.textContent = `${controls.offsetX.value} px`;
       valueEls.offsetY.textContent = `${controls.offsetY.value} px`;
     }
 
     function normalizedStart(offset, spacing) {
       return ((offset % spacing) + spacing) % spacing;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function clampRect(rect, width, height) {
+      const x = clamp(rect.x, 0, width);
+      const y = clamp(rect.y, 0, height);
+      const right = clamp(rect.x + rect.width, 0, width);
+      const bottom = clamp(rect.y + rect.height, 0, height);
+      return {
+        x,
+        y,
+        width: Math.max(0, right - x),
+        height: Math.max(0, bottom - y)
+      };
+    }
+
+    function normalizeRect(start, end) {
+      return clampRect({
+        x: Math.min(start.x, end.x),
+        y: Math.min(start.y, end.y),
+        width: Math.abs(end.x - start.x),
+        height: Math.abs(end.y - start.y)
+      }, canvas.width, canvas.height);
+    }
+
+    function expandRect(rect, padding, width, height) {
+      const padX = rect.width * padding;
+      const padY = rect.height * padding;
+      return clampRect({
+        x: rect.x - padX,
+        y: rect.y - padY,
+        width: rect.width + padX * 2,
+        height: rect.height + padY * 2
+      }, width, height);
     }
 
     function drawGridLines(width, height, settings, major) {
@@ -588,32 +781,106 @@
       ctx.stroke();
     }
 
+    function drawGridInRect(rect, settings) {
+      if (rect.width < 1 || rect.height < 1) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height));
+      ctx.clip();
+      ctx.strokeStyle = settings.color;
+      ctx.lineCap = "square";
+      ctx.lineJoin = "miter";
+
+      ctx.globalAlpha = settings.opacity;
+      ctx.lineWidth = settings.lineWidth;
+      drawGridLines(canvas.width, canvas.height, settings, false);
+
+      if (settings.majorEvery > 0) {
+        ctx.globalAlpha = Math.min(1, settings.opacity * 1.22);
+        ctx.lineWidth = Math.max(settings.lineWidth + 1, settings.lineWidth * 1.45);
+        drawGridLines(canvas.width, canvas.height, settings, true);
+      }
+      ctx.restore();
+    }
+
+    function rectFromDetection(detection) {
+      const box = detection.boundingBox || {};
+      const width = Number(box.width ?? 0);
+      const height = Number(box.height ?? 0);
+      return clampRect({
+        x: Number(box.originX ?? box.xMin ?? 0),
+        y: Number(box.originY ?? box.yMin ?? 0),
+        width,
+        height
+      }, sourceImage.naturalWidth || sourceImage.width, sourceImage.naturalHeight || sourceImage.height);
+    }
+
+    function gridRectsForMode(settings) {
+      if (settings.mode === "full") {
+        return [{ x: 0, y: 0, width: canvas.width, height: canvas.height }];
+      }
+
+      if (settings.mode === "manual") {
+        const selected = manualDraft || manualRect;
+        return selected ? [selected] : [];
+      }
+
+      return faceRects
+        .map((rect) => expandRect(rect, settings.facePadding, canvas.width, canvas.height))
+        .filter((rect) => rect.width > 1 && rect.height > 1);
+    }
+
+    function updateModeState(settings) {
+      modeNote.textContent = modeNotes[settings.mode];
+      facePaddingField.classList.toggle("hidden", settings.mode !== "auto-face");
+      manualStatusField.classList.toggle("hidden", settings.mode !== "manual");
+      document.body.classList.toggle("mode-manual", settings.mode === "manual" && Boolean(sourceImage));
+      clearManualBtn.disabled = !manualRect && !manualDraft;
+
+      if (!sourceImage) {
+        detectionStatus.textContent = settings.mode === "auto-face" ? "自动面部：等待图片" : "等待图片";
+        detectionStatus.classList.remove("warn");
+        manualStatus.textContent = "切换到手动区域后，在图片上拖拽选择网格范围。";
+        return;
+      }
+
+      if (settings.mode === "auto-face") {
+        detectionStatus.textContent = faceStatusText;
+        detectionStatus.classList.toggle("warn", faceStatusWarn);
+      } else if (settings.mode === "full") {
+        detectionStatus.textContent = "全部图片：已选择";
+        detectionStatus.classList.remove("warn");
+      } else {
+        detectionStatus.textContent = manualRect ? "手动区域：已选择" : "手动区域：待选择";
+        detectionStatus.classList.toggle("warn", !manualRect && !manualDraft);
+      }
+
+      if (manualDraft) {
+        manualStatus.textContent = `正在选择：${Math.round(manualDraft.width)} x ${Math.round(manualDraft.height)} px`;
+      } else if (manualRect) {
+        manualStatus.textContent = `已选择：${Math.round(manualRect.width)} x ${Math.round(manualRect.height)} px，可重新拖拽覆盖。`;
+      } else {
+        manualStatus.textContent = "在图片上拖拽选择网格范围。";
+      }
+    }
+
     function render() {
       updateLabels();
-      if (!sourceImage) return;
-
       const settings = readControlState();
+
+      if (!sourceImage) {
+        updateModeState(settings);
+        return;
+      }
+
       canvas.width = sourceImage.naturalWidth || sourceImage.width;
       canvas.height = sourceImage.naturalHeight || sourceImage.height;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
 
       if (settings.showGrid) {
-        ctx.save();
-        ctx.strokeStyle = settings.color;
-        ctx.lineCap = "square";
-        ctx.lineJoin = "miter";
-
-        ctx.globalAlpha = settings.opacity;
-        ctx.lineWidth = settings.lineWidth;
-        drawGridLines(canvas.width, canvas.height, settings, false);
-
-        if (settings.majorEvery > 0) {
-          ctx.globalAlpha = Math.min(1, settings.opacity * 1.22);
-          ctx.lineWidth = Math.max(settings.lineWidth + 1, settings.lineWidth * 1.45);
-          drawGridLines(canvas.width, canvas.height, settings, true);
-        }
-        ctx.restore();
+        gridRectsForMode(settings).forEach((rect) => drawGridInRect(rect, settings));
       }
 
       const megapixels = (canvas.width * canvas.height / 1000000).toFixed(2);
@@ -621,6 +888,72 @@
       scaleInfo.textContent = "导出原尺寸";
       document.body.classList.add("has-image");
       downloadBtn.disabled = false;
+      updateModeState(settings);
+    }
+
+    async function ensureFaceDetector() {
+      if (!faceDetectorPromise) {
+        faceDetectorPromise = (async () => {
+          const { FaceDetector, FilesetResolver } = await import(MEDIAPIPE_PACKAGE);
+          const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+          const options = {
+            baseOptions: {
+              modelAssetPath: FACE_MODEL_URL,
+              delegate: "GPU"
+            },
+            minDetectionConfidence: 0.5,
+            runningMode: "IMAGE"
+          };
+
+          try {
+            return await FaceDetector.createFromOptions(vision, options);
+          } catch (error) {
+            return FaceDetector.createFromOptions(vision, {
+              ...options,
+              baseOptions: { modelAssetPath: FACE_MODEL_URL }
+            });
+          }
+        })().catch((error) => {
+          faceDetectorPromise = null;
+          throw error;
+        });
+      }
+
+      return faceDetectorPromise;
+    }
+
+    async function detectFaces() {
+      if (!sourceImage || readControlState().mode !== "auto-face") return;
+
+      const runId = ++faceDetectionRun;
+      faceRects = [];
+      faceStatusText = "自动面部：加载模型";
+      faceStatusWarn = false;
+      render();
+
+      try {
+        const detector = await ensureFaceDetector();
+        if (runId !== faceDetectionRun) return;
+
+        faceStatusText = "自动面部：识别中";
+        render();
+        const result = detector.detect(sourceImage);
+        if (runId !== faceDetectionRun) return;
+
+        faceRects = (result.detections || [])
+          .map(rectFromDetection)
+          .filter((rect) => rect.width > 1 && rect.height > 1);
+        faceStatusText = faceRects.length > 0 ? `自动面部：检测到 ${faceRects.length} 张脸` : "自动面部：未检测到人脸";
+        faceStatusWarn = faceRects.length === 0;
+        render();
+      } catch (error) {
+        if (runId !== faceDetectionRun) return;
+        faceRects = [];
+        faceStatusText = "自动面部：不可用，可切手动";
+        faceStatusWarn = true;
+        render();
+        console.warn("Face detection failed:", error);
+      }
     }
 
     async function loadFile(file) {
@@ -633,7 +966,13 @@
         URL.revokeObjectURL(url);
         sourceImage = img;
         sourceName = file.name.replace(/\.[^.]+$/, "") || "image";
+        faceRects = [];
+        manualRect = null;
+        manualDraft = null;
+        faceStatusText = "自动面部：等待识别";
+        faceStatusWarn = false;
         render();
+        detectFaces();
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
@@ -643,16 +982,23 @@
     }
 
     function resetControls() {
+      modeInputs.forEach((input) => {
+        input.checked = input.value === defaults.mode;
+      });
       controls.spacing.value = defaults.spacing;
       controls.opacity.value = defaults.opacity;
       controls.lineWidth.value = defaults.lineWidth;
       controls.majorEvery.value = defaults.majorEvery;
+      controls.facePadding.value = defaults.facePadding;
       controls.offsetX.value = defaults.offsetX;
       controls.offsetY.value = defaults.offsetY;
       controls.gridColor.value = defaults.gridColor;
       controls.preset.value = defaults.preset;
       controls.showGrid.checked = defaults.showGrid;
+      manualRect = null;
+      manualDraft = null;
       render();
+      detectFaces();
     }
 
     function downloadImage() {
@@ -662,6 +1008,51 @@
       link.href = canvas.toDataURL("image/png");
       link.click();
     }
+
+    function pointOnCanvas(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: clamp((event.clientX - rect.left) * canvas.width / rect.width, 0, canvas.width),
+        y: clamp((event.clientY - rect.top) * canvas.height / rect.height, 0, canvas.height)
+      };
+    }
+
+    function shouldUseManualSelection() {
+      return sourceImage && readControlState().mode === "manual";
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!shouldUseManualSelection()) return;
+      event.preventDefault();
+      manualStart = pointOnCanvas(event);
+      manualDraft = { x: manualStart.x, y: manualStart.y, width: 0, height: 0 };
+      canvas.setPointerCapture(event.pointerId);
+      render();
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (!manualStart || !shouldUseManualSelection()) return;
+      event.preventDefault();
+      manualDraft = normalizeRect(manualStart, pointOnCanvas(event));
+      render();
+    });
+
+    canvas.addEventListener("pointerup", (event) => {
+      if (!manualStart || !shouldUseManualSelection()) return;
+      event.preventDefault();
+      const rect = normalizeRect(manualStart, pointOnCanvas(event));
+      manualRect = rect.width >= 8 && rect.height >= 8 ? rect : manualRect;
+      manualDraft = null;
+      manualStart = null;
+      canvas.releasePointerCapture(event.pointerId);
+      render();
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      manualDraft = null;
+      manualStart = null;
+      render();
+    });
 
     imageInput.addEventListener("change", (event) => {
       loadFile(event.target.files[0]);
@@ -695,6 +1086,13 @@
       control.addEventListener("change", render);
     });
 
+    modeInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        render();
+        detectFaces();
+      });
+    });
+
     controls.preset.addEventListener("change", () => {
       if (controls.preset.value !== "custom") {
         controls.gridColor.value = controls.preset.value;
@@ -706,9 +1104,16 @@
       controls.preset.value = "custom";
     });
 
+    clearManualBtn.addEventListener("click", () => {
+      manualRect = null;
+      manualDraft = null;
+      manualStart = null;
+      render();
+    });
+
     resetBtn.addEventListener("click", resetControls);
     downloadBtn.addEventListener("click", downloadImage);
-    updateLabels();
+    render();
   </script>
 </body>
 </html>
