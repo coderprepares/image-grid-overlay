@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图片网格叠加工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f5;
+      --panel: #ffffff;
+      --panel-2: #edf2f5;
+      --ink: #172026;
+      --muted: #64707a;
+      --line: #cfd7dc;
+      --accent: #0f766e;
+      --accent-ink: #ffffff;
+      --warning: #c56b22;
+      --shadow: 0 18px 60px rgba(23, 32, 38, 0.12);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(239, 243, 243, 0.94)),
+        var(--bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+      gap: 18px;
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .panel {
+      align-self: start;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .brand {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfc;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 22px;
+    }
+
+    .field label,
+    .field legend {
+      margin: 0;
+      color: #24313a;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .value {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"],
+    input[type="color"],
+    select {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 0 10px;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      padding: 4px;
+    }
+
+    fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .upload {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 116px;
+      border: 1px dashed #9aa8ae;
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(15, 118, 110, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 118, 110, 0.12) 1px, transparent 1px),
+        #f7faf9;
+      background-size: 18px 18px;
+      text-align: center;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .upload.is-over {
+      border-color: var(--accent);
+      background-color: #edf8f4;
+    }
+
+    .upload input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+
+    .upload span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .button.secondary {
+      border-color: var(--line);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .button:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+
+    .inline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+    }
+
+    .switch input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .stage {
+      min-width: 0;
+      min-height: calc(100vh - 36px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 56px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfc;
+    }
+
+    .meta {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .preview-wrap {
+      display: grid;
+      place-items: center;
+      min-height: calc(100vh - 93px);
+      padding: 18px;
+      overflow: auto;
+      background:
+        linear-gradient(45deg, rgba(23, 32, 38, 0.05) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(23, 32, 38, 0.05) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(23, 32, 38, 0.05) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(23, 32, 38, 0.05) 75%),
+        #f8f9f8;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-size: 20px 20px;
+    }
+
+    .empty {
+      width: min(520px, 100%);
+      aspect-ratio: 4 / 5;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(100, 112, 122, 0.35);
+      border-radius: 8px;
+      color: var(--muted);
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.72) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.72) 2px, transparent 2px),
+        linear-gradient(135deg, #dce8e5, #f5f3ec 55%, #e8edf0);
+      background-size: 44px 44px, 44px 44px, auto;
+    }
+
+    canvas {
+      display: none;
+      max-width: 100%;
+      max-height: calc(100vh - 132px);
+      width: auto;
+      height: auto;
+      background: #ffffff;
+      box-shadow: 0 12px 42px rgba(23, 32, 38, 0.22);
+    }
+
+    body.has-image .empty {
+      display: none;
+    }
+
+    body.has-image canvas {
+      display: block;
+    }
+
+    .warn {
+      color: var(--warning);
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .panel {
+        position: static;
+      }
+
+      .controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field.upload-field,
+      .actions,
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .stage,
+      .preview-wrap {
+        min-height: 58vh;
+      }
+
+      canvas {
+        max-height: 58vh;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .controls,
+      .actions,
+      .inline-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-head {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel" aria-label="网格参数">
+      <div class="brand">
+        <h1>图片网格叠加</h1>
+        <p>半透明密网格，导出原图尺寸 PNG。</p>
+      </div>
+
+      <div class="controls">
+        <div class="field upload-field">
+          <label for="imageInput">图片</label>
+          <div class="upload" id="dropZone">
+            <input id="imageInput" type="file" accept="image/*">
+            <div>
+              <strong>选择或拖入图片</strong>
+              <span>PNG / JPG / WebP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="spacing">间距</label>
+            <span class="value" id="spacingValue">44 px</span>
+          </div>
+          <input id="spacing" type="range" min="12" max="180" step="1" value="44">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="opacity">透明度</label>
+            <span class="value" id="opacityValue">38%</span>
+          </div>
+          <input id="opacity" type="range" min="5" max="85" step="1" value="38">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="lineWidth">线宽</label>
+            <span class="value" id="lineWidthValue">4 px</span>
+          </div>
+          <input id="lineWidth" type="range" min="1" max="14" step="1" value="4">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="majorEvery">主线</label>
+            <span class="value" id="majorEveryValue">每 5 格</span>
+          </div>
+          <input id="majorEvery" type="range" min="0" max="10" step="1" value="5">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="offsetX">横向偏移</label>
+            <span class="value" id="offsetXValue">0 px</span>
+          </div>
+          <input id="offsetX" type="range" min="-90" max="90" step="1" value="0">
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="offsetY">纵向偏移</label>
+            <span class="value" id="offsetYValue">0 px</span>
+          </div>
+          <input id="offsetY" type="range" min="-90" max="90" step="1" value="0">
+        </div>
+
+        <div class="field full">
+          <label for="gridColor">颜色</label>
+          <div class="inline-grid">
+            <input id="gridColor" type="color" value="#f5f2e7">
+            <select id="preset" aria-label="颜色预设">
+              <option value="#f5f2e7">暖白</option>
+              <option value="#ffffff">纯白</option>
+              <option value="#dfe8ea">冷白</option>
+              <option value="#4f5a60">灰黑</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label class="switch" for="showGrid">
+            <span>显示网格</span>
+            <input id="showGrid" type="checkbox" checked>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="button secondary" id="resetBtn" type="button">重置</button>
+          <button class="button primary" id="downloadBtn" type="button" disabled>导出 PNG</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="图片预览">
+      <div class="stage-head">
+        <div class="meta" id="meta">未选择图片</div>
+        <div class="scale" id="scaleInfo">原尺寸导出</div>
+      </div>
+      <div class="preview-wrap">
+        <div class="empty">等待图片</div>
+        <canvas id="canvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const imageInput = document.getElementById("imageInput");
+    const dropZone = document.getElementById("dropZone");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const meta = document.getElementById("meta");
+    const scaleInfo = document.getElementById("scaleInfo");
+
+    const controls = {
+      spacing: document.getElementById("spacing"),
+      opacity: document.getElementById("opacity"),
+      lineWidth: document.getElementById("lineWidth"),
+      majorEvery: document.getElementById("majorEvery"),
+      offsetX: document.getElementById("offsetX"),
+      offsetY: document.getElementById("offsetY"),
+      gridColor: document.getElementById("gridColor"),
+      preset: document.getElementById("preset"),
+      showGrid: document.getElementById("showGrid")
+    };
+
+    const valueEls = {
+      spacing: document.getElementById("spacingValue"),
+      opacity: document.getElementById("opacityValue"),
+      lineWidth: document.getElementById("lineWidthValue"),
+      majorEvery: document.getElementById("majorEveryValue"),
+      offsetX: document.getElementById("offsetXValue"),
+      offsetY: document.getElementById("offsetYValue")
+    };
+
+    const defaults = {
+      spacing: 44,
+      opacity: 38,
+      lineWidth: 4,
+      majorEvery: 5,
+      offsetX: 0,
+      offsetY: 0,
+      gridColor: "#f5f2e7",
+      preset: "#f5f2e7",
+      showGrid: true
+    };
+
+    let sourceImage = null;
+    let sourceName = "image";
+
+    function readControlState() {
+      return {
+        spacing: Number(controls.spacing.value),
+        opacity: Number(controls.opacity.value) / 100,
+        lineWidth: Number(controls.lineWidth.value),
+        majorEvery: Number(controls.majorEvery.value),
+        offsetX: Number(controls.offsetX.value),
+        offsetY: Number(controls.offsetY.value),
+        color: controls.gridColor.value,
+        showGrid: controls.showGrid.checked
+      };
+    }
+
+    function updateLabels() {
+      valueEls.spacing.textContent = `${controls.spacing.value} px`;
+      valueEls.opacity.textContent = `${controls.opacity.value}%`;
+      valueEls.lineWidth.textContent = `${controls.lineWidth.value} px`;
+      valueEls.majorEvery.textContent = controls.majorEvery.value === "0" ? "关闭" : `每 ${controls.majorEvery.value} 格`;
+      valueEls.offsetX.textContent = `${controls.offsetX.value} px`;
+      valueEls.offsetY.textContent = `${controls.offsetY.value} px`;
+    }
+
+    function normalizedStart(offset, spacing) {
+      return ((offset % spacing) + spacing) % spacing;
+    }
+
+    function drawGridLines(width, height, settings, major) {
+      const spacing = settings.spacing;
+      const startX = normalizedStart(settings.offsetX, spacing);
+      const startY = normalizedStart(settings.offsetY, spacing);
+      const majorEvery = settings.majorEvery;
+
+      ctx.beginPath();
+      for (let x = startX, index = 0; x <= width; x += spacing, index += 1) {
+        const isMajor = majorEvery > 0 && index % majorEvery === 0;
+        if (isMajor !== major) continue;
+        ctx.moveTo(Math.round(x), 0);
+        ctx.lineTo(Math.round(x), height);
+      }
+      for (let y = startY, index = 0; y <= height; y += spacing, index += 1) {
+        const isMajor = majorEvery > 0 && index % majorEvery === 0;
+        if (isMajor !== major) continue;
+        ctx.moveTo(0, Math.round(y));
+        ctx.lineTo(width, Math.round(y));
+      }
+      ctx.stroke();
+    }
+
+    function render() {
+      updateLabels();
+      if (!sourceImage) return;
+
+      const settings = readControlState();
+      canvas.width = sourceImage.naturalWidth || sourceImage.width;
+      canvas.height = sourceImage.naturalHeight || sourceImage.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+
+      if (settings.showGrid) {
+        ctx.save();
+        ctx.strokeStyle = settings.color;
+        ctx.lineCap = "square";
+        ctx.lineJoin = "miter";
+
+        ctx.globalAlpha = settings.opacity;
+        ctx.lineWidth = settings.lineWidth;
+        drawGridLines(canvas.width, canvas.height, settings, false);
+
+        if (settings.majorEvery > 0) {
+          ctx.globalAlpha = Math.min(1, settings.opacity * 1.22);
+          ctx.lineWidth = Math.max(settings.lineWidth + 1, settings.lineWidth * 1.45);
+          drawGridLines(canvas.width, canvas.height, settings, true);
+        }
+        ctx.restore();
+      }
+
+      const megapixels = (canvas.width * canvas.height / 1000000).toFixed(2);
+      meta.textContent = `${sourceName}  |  ${canvas.width} x ${canvas.height}  |  ${megapixels} MP`;
+      scaleInfo.textContent = "导出原尺寸";
+      document.body.classList.add("has-image");
+      downloadBtn.disabled = false;
+    }
+
+    async function loadFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        sourceImage = img;
+        sourceName = file.name.replace(/\.[^.]+$/, "") || "image";
+        render();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        meta.innerHTML = '<span class="warn">图片读取失败</span>';
+      };
+      img.src = url;
+    }
+
+    function resetControls() {
+      controls.spacing.value = defaults.spacing;
+      controls.opacity.value = defaults.opacity;
+      controls.lineWidth.value = defaults.lineWidth;
+      controls.majorEvery.value = defaults.majorEvery;
+      controls.offsetX.value = defaults.offsetX;
+      controls.offsetY.value = defaults.offsetY;
+      controls.gridColor.value = defaults.gridColor;
+      controls.preset.value = defaults.preset;
+      controls.showGrid.checked = defaults.showGrid;
+      render();
+    }
+
+    function downloadImage() {
+      if (!sourceImage) return;
+      const link = document.createElement("a");
+      link.download = `${sourceName}_grid.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    imageInput.addEventListener("change", (event) => {
+      loadFile(event.target.files[0]);
+    });
+
+    ["dragenter", "dragover"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("is-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((type) => {
+      dropZone.addEventListener(type, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("is-over");
+      });
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      loadFile(event.dataTransfer.files[0]);
+    });
+
+    document.addEventListener("paste", (event) => {
+      const file = [...event.clipboardData.files].find((item) => item.type.startsWith("image/"));
+      if (file) loadFile(file);
+    });
+
+    Object.values(controls).forEach((control) => {
+      control.addEventListener("input", render);
+      control.addEventListener("change", render);
+    });
+
+    controls.preset.addEventListener("change", () => {
+      if (controls.preset.value !== "custom") {
+        controls.gridColor.value = controls.preset.value;
+      }
+      render();
+    });
+
+    controls.gridColor.addEventListener("input", () => {
+      controls.preset.value = "custom";
+    });
+
+    resetBtn.addEventListener("click", resetControls);
+    downloadBtn.addEventListener("click", downloadImage);
+    updateLabels();
+  </script>
+</body>
+</html>
